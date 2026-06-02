@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Screenshot Beautifier</title>
+  <meta name="description" content="Beautify your screenshots with beautiful backgrounds, shadows, borders, and browser frames. Free tool for creating stunning screenshot presentations." />
+  <meta name="theme-color" content="#6750A4" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Screenshot Beautifier" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Splash / Loading Screen -->
+  <div id="splash" class="splash">
+    <div class="splash-inner">
+      <div class="splash-icon">
+        <span class="material-icons-round">crop_free</span>
+      </div>
+      <div class="splash-title">Screenshot Beautifier</div>
+      <div class="splash-loader">
+        <div class="splash-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top App Bar -->
+  <header class="top-app-bar" id="topBar">
+    <div class="top-app-bar-inner">
+      <div class="top-app-bar-left">
+        <div class="app-logo">
+          <span class="material-icons-round">crop_free</span>
+        </div>
+        <span class="app-title" id="appTitle">Screenshot Beautifier</span>
+      </div>
+      <div class="top-app-bar-right">
+        <button class="icon-btn" id="langToggle" title="Language">
+          <span class="material-icons-round">translate</span>
+        </button>
+        <button class="icon-btn" id="themeToggle" title="Theme">
+          <span class="material-icons-round" id="themeIcon">brightness_auto</span>
+        </button>
+        <button class="icon-btn" id="helpBtn" title="Help">
+          <span class="material-icons-round">help_outline</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <main class="main-layout">
+    <!-- Left / Canvas Panel -->
+    <section class="canvas-panel" id="canvasPanel">
+      <!-- Upload Zone (shown when no image) -->
+      <div class="upload-zone" id="uploadZone">
+        <div class="upload-content">
+          <div class="upload-icon-wrap">
+            <span class="material-icons-round">upload_file</span>
+          </div>
+          <p class="upload-title" data-i18n="upload.title">Drop your screenshot here</p>
+          <p class="upload-sub" data-i18n="upload.sub">or click to browse files</p>
+          <button class="md-btn md-btn-filled" id="browseBtn">
+            <span class="material-icons-round">folder_open</span>
+            <span data-i18n="upload.browse">Browse Files</span>
+          </button>
+          <p class="upload-hint" data-i18n="upload.hint">Supports PNG, JPG, JPEG, WebP, GIF</p>
+        </div>
+        <input type="file" id="fileInput" accept="image/*" hidden />
+      </div>
+
+      <!-- Canvas Preview (shown after image) -->
+      <div class="canvas-wrap" id="canvasWrap" style="display:none">
+        <div class="canvas-toolbar">
+          <button class="chip-btn active" id="btnZoomFit" data-i18n="canvas.fit">Fit</button>
+          <button class="chip-btn" id="btnZoom100">100%</button>
+          <button class="chip-btn" id="btnZoom50">50%</button>
+          <div class="spacer"></div>
+          <button class="md-btn md-btn-tonal" id="copyBtn">
+            <span class="material-icons-round">content_copy</span>
+            <span data-i18n="canvas.copy">Copy</span>
+          </button>
+          <button class="md-btn md-btn-filled" id="exportBtn">
+            <span class="material-icons-round">download</span>
+            <span data-i18n="canvas.export">Export</span>
+          </button>
+          <button class="icon-btn danger-btn" id="clearBtn" title="Remove image">
+            <span class="material-icons-round">close</span>
+          </button>
+        </div>
+        <div class="canvas-viewport" id="canvasViewport">
+          <div class="canvas-stage" id="canvasStage">
+            <!-- Rendered output here -->
+            <div class="output-wrapper" id="outputWrapper">
+              <div class="output-bg" id="outputBg">
+                <div class="output-frame" id="outputFrame">
+                  <div class="browser-bar" id="browserBar" style="display:none">
+                    <div class="browser-bar-dots">
+                      <span class="dot dot-red"></span>
+                      <span class="dot dot-yellow"></span>
+                      <span class="dot dot-green"></span>
+                    </div>
+                    <div class="browser-bar-url" id="browserBarUrl">
+                      <span class="material-icons-round" style="font-size:14px;opacity:.6">lock</span>
+                      <span id="urlText">yourwebsite.com</span>
+                    </div>
+                    <div class="browser-bar-actions">
+                      <span class="material-icons-round" style="font-size:16px;opacity:.4">more_vert</span>
+                    </div>
+                  </div>
+                  <div class="phone-bar" id="phoneBar" style="display:none">
+                    <div class="phone-notch"></div>
+                  </div>
+                  <div class="output-image-wrap" id="outputImageWrap">
+                    <img id="outputImage" src="" alt="Screenshot" draggable="false" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right / Controls Panel -->
+    <aside class="controls-panel" id="controlsPanel">
+      <div class="controls-scroll">
+        <!-- Skeleton Loading -->
+        <div class="skeleton-group" id="skeletonGroup">
+          <div class="skeleton sk-header"></div>
+          <div class="skeleton sk-row"></div>
+          <div class="skeleton sk-row short"></div>
+          <div class="skeleton sk-header mt"></div>
+          <div class="skeleton sk-row"></div>
+          <div class="skeleton sk-row short"></div>
+          <div class="skeleton sk-header mt"></div>
+          <div class="skeleton sk-swatch-row">
+            <div class="skeleton sk-swatch"></div>
+            <div class="skeleton sk-swatch"></div>
+            <div class="skeleton sk-swatch"></div>
+            <div class="skeleton sk-swatch"></div>
+          </div>
+        </div>
+
+        <!-- Actual Controls -->
+        <div class="controls-inner" id="controlsInner" style="opacity:0">
+
+          <!-- Section: Background -->
+          <div class="ctrl-section">
+            <div class="ctrl-section-header">
+              <span class="material-icons-round">gradient</span>
+              <span data-i18n="ctrl.bg">Background</span>
+            </div>
+
+            <!-- BG Type tabs -->
+            <div class="tab-group" id="bgTypeGroup">
+              <button class="tab-btn active" data-tab="gradient" data-i18n="ctrl.bg.gradient">Gradient</button>
+              <button class="tab-btn" data-tab="solid" data-i18n="ctrl.bg.solid">Solid</button>
+              <button class="tab-btn" data-tab="mesh" data-i18n="ctrl.bg.mesh">Mesh</button>
+              <button class="tab-btn" data-tab="image" data-i18n="ctrl.bg.image">Image</button>
+            </div>
+
+            <!-- Gradient presets -->
+            <div class="bg-panel" id="panel-gradient">
+              <div class="swatch-grid" id="gradientSwatches"></div>
+              <div class="ctrl-row">
+                <span class="ctrl-label" data-i18n="ctrl.bg.angle">Angle</span>
+                <div class="ctrl-right">
+                  <input type="range" min="0" max="360" value="135" class="md-slider" id="gradientAngle" />
+                  <span class="value-badge" id="gradientAngleVal">135°</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Solid -->
+            <div class="bg-panel hidden" id="panel-solid">
+              <div class="swatch-grid" id="solidSwatches"></div>
+              <div class="ctrl-row">
+                <span class="ctrl-label" data-i18n="ctrl.bg.custom">Custom color</span>
+                <input type="color" id="solidColorPicker" class="color-picker" value="#6750A4" />
+              </div>
+            </div>
+
+            <!-- Mesh -->
+            <div class="bg-panel hidden" id="panel-mesh">
+              <div class="swatch-grid" id="meshSwatches"></div>
+            </div>
+
+            <!-- BG Image -->
+            <div class="bg-panel hidden" id="panel-image">
+              <button class="md-btn md-btn-outlined full-width" id="bgImageBtn">
+                <span class="material-icons-round">image</span>
+                <span data-i18n="ctrl.bg.upload">Upload background image</span>
+              </button>
+              <input type="file" id="bgImageInput" accept="image/*" hidden />
+              <div id="bgImagePreview" class="bg-image-preview hidden">
+                <img id="bgImageThumb" src="" alt="" />
+                <button class="icon-btn sm" id="removeBgImage"><span class="material-icons-round">close</span></button>
+              </div>
+              <div class="ctrl-row">
+                <span class="ctrl-label" data-i18n="ctrl.bg.blur">Blur</span>
+                <div class="ctrl-right">
+                  <input type="range" min="0" max="40" value="0" class="md-slider" id="bgBlur" />
+                  <span class="value-badge" id="bgBlurVal">0px</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Padding -->
+            <div class="ctrl-row mt8">
+              <span class="ctrl-label" data-i18n="ctrl.padding">Padding</span>
+              <div class="ctrl-right">
+                <input type="range" min="0" max="160" value="60" class="md-slider" id="paddingSlider" />
+                <span class="value-badge" id="paddingVal">60px</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section: Frame -->
+          <div class="ctrl-section">
+            <div class="ctrl-section-header">
+              <span class="material-icons-round">web_asset</span>
+              <span data-i18n="ctrl.frame">Frame</span>
+            </div>
+
+            <div class="tab-group" id="frameTypeGroup">
+              <button class="tab-btn active" data-tab="none" data-i18n="ctrl.frame.none">None</button>
+              <button class="tab-btn" data-tab="browser" data-i18n="ctrl.frame.browser">Browser</button>
+              <button class="tab-btn" data-tab="phone" data-i18n="ctrl.frame.phone">Phone</button>
+            </div>
+
+            <div class="frame-panel" id="frame-panel-none"></div>
+
+            <div class="frame-panel hidden" id="frame-panel-browser">
+              <div class="ctrl-row">
+                <span class="ctrl-label" data-i18n="ctrl.frame.style">Style</span>
+                <div class="segmented-group" id="browserStyleGroup">
+                  <button class="seg-btn active" data-val="light" data-i18n="ctrl.frame.light">Light</button>
+                  <button class="seg-btn" data-val="dark" data-i18n="ctrl.frame.dark">Dark</button>
+                </div>
+              </div>
+              <div class="ctrl-row">
+                <span class="ctrl-label" data-i18n="ctrl.frame.url">URL text</span>
+                <input type="text" id="browserUrl" class="md-input" value="yourwebsite.com" maxlength="60" />
+              </div>
+            </div>
+
+            <div class="frame-panel hidden" id="frame-panel-phone">
+              <div class="ctrl-row">
+                <span class="ctrl-label" data-i18n="ctrl.frame.style">Style</span>
+                <div class="segmented-group" id="phoneStyleGroup">
+                  <button class="seg-btn active" data-val="light" data-i18n="ctrl.frame.light">Light</button>
+                  <button class="seg-btn" data-val="dark" data-i18n="ctrl.frame.dark">Dark</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section: Shadow -->
+          <div class="ctrl-section">
+            <div class="ctrl-section-header">
+              <span class="material-icons-round">shadow</span>
+              <span data-i18n="ctrl.shadow">Shadow</span>
+              <div class="spacer"></div>
+              <label class="md-switch">
+                <input type="checkbox" id="shadowToggle" checked />
+                <span class="md-switch-track"></span>
+              </label>
+            </div>
+            <div id="shadowControls">
+              <div class="ctrl-row">
+                <span class="ctrl-label" data-i18n="ctrl.shadow.size">Size</span>
+                <div class="ctrl-right">
+                  <input type="range" min="0" max="80" value="30" class="md-slider" id="shadowSize" />
+                  <span class="value-badge" id="shadowSizeVal">30</span>
+                </div>
+              </div>
+              <div class="ctrl-row">
+                <span class="ctrl-label" data-i18n="ctrl.shadow.opacity">Opacity</span>
+                <div class="ctrl-right">
+                  <input type="range" min="0" max="100" value="40" class="md-slider" id="shadowOpacity" />
+                  <span class="value-badge" id="shadowOpacityVal">40%</span>
+                </div>
+              </div>
+              <div class="ctrl-row">
+                <span class="ctrl-label" data-i18n="ctrl.shadow.color">Color</span>
+                <input type="color" id="shadowColor" class="color-picker" value="#000000" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Section: Border / Radius -->
+          <div class="ctrl-section">
+            <div class="ctrl-section-header">
+              <span class="material-icons-round">rounded_corner</span>
+              <span data-i18n="ctrl.border">Border & Radius</span>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label" data-i18n="ctrl.border.radius">Radius</span>
+              <div class="ctrl-right">
+                <input type="range" min="0" max="32" value="12" class="md-slider" id="radiusSlider" />
+                <span class="value-badge" id="radiusVal">12px</span>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label" data-i18n="ctrl.border.show">Show border</span>
+              <label class="md-switch sm">
+                <input type="checkbox" id="borderToggle" />
+                <span class="md-switch-track"></span>
+              </label>
+            </div>
+            <div id="borderControls" class="hidden">
+              <div class="ctrl-row">
+                <span class="ctrl-label" data-i18n="ctrl.border.width">Width</span>
+                <div class="ctrl-right">
+                  <input type="range" min="1" max="8" value="1" class="md-slider" id="borderWidth" />
+                  <span class="value-badge" id="borderWidthVal">1px</span>
+                </div>
+              </div>
+              <div class="ctrl-row">
+                <span class="ctrl-label" data-i18n="ctrl.border.color">Color</span>
+                <input type="color" id="borderColor" class="color-picker" value="#ffffff" />
+              </div>
+              <div class="ctrl-row">
+                <span class="ctrl-label" data-i18n="ctrl.border.opacity">Opacity</span>
+                <div class="ctrl-right">
+                  <input type="range" min="0" max="100" value="30" class="md-slider" id="borderOpacity" />
+                  <span class="value-badge" id="borderOpacityVal">30%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section: Export -->
+          <div class="ctrl-section">
+            <div class="ctrl-section-header">
+              <span class="material-icons-round">download</span>
+              <span data-i18n="ctrl.export">Export</span>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label" data-i18n="ctrl.export.format">Format</span>
+              <div class="segmented-group" id="exportFormatGroup">
+                <button class="seg-btn active" data-val="png">PNG</button>
+                <button class="seg-btn" data-val="jpg">JPG</button>
+                <button class="seg-btn" data-val="webp">WebP</button>
+              </div>
+            </div>
+            <div class="ctrl-row" id="qualityRow" style="display:none">
+              <span class="ctrl-label" data-i18n="ctrl.export.quality">Quality</span>
+              <div class="ctrl-right">
+                <input type="range" min="50" max="100" value="92" class="md-slider" id="exportQuality" />
+                <span class="value-badge" id="exportQualityVal">92%</span>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-label" data-i18n="ctrl.export.scale">Scale</span>
+              <div class="segmented-group" id="exportScaleGroup">
+                <button class="seg-btn" data-val="1">1×</button>
+                <button class="seg-btn active" data-val="2">2×</button>
+                <button class="seg-btn" data-val="3">3×</button>
+              </div>
+            </div>
+            <button class="md-btn md-btn-filled full-width mt8" id="exportBtnBottom">
+              <span class="material-icons-round">download</span>
+              <span data-i18n="canvas.export">Export</span>
+            </button>
+          </div>
+
+          <!-- Reset -->
+          <div class="ctrl-section">
+            <button class="md-btn md-btn-text full-width danger-text" id="resetBtn">
+              <span class="material-icons-round">restart_alt</span>
+              <span data-i18n="ctrl.reset">Reset all settings</span>
+            </button>
+          </div>
+
+        </div><!-- end controls-inner -->
+      </div>
+    </aside>
+  </main>
+
+  <!-- Toast -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Help Dialog -->
+  <div class="dialog-overlay" id="helpOverlay" style="display:none">
+    <div class="dialog">
+      <div class="dialog-header">
+        <span class="material-icons-round">help_outline</span>
+        <span data-i18n="help.title">How to use</span>
+        <button class="icon-btn ml-auto" id="closeHelp"><span class="material-icons-round">close</span></button>
+      </div>
+      <div class="dialog-body">
+        <div class="help-steps">
+          <div class="help-step">
+            <div class="help-step-num">1</div>
+            <div>
+              <p class="help-step-title" data-i18n="help.step1.title">Upload Screenshot</p>
+              <p class="help-step-desc" data-i18n="help.step1.desc">Drop or click to upload your screenshot image (PNG, JPG, WebP...).</p>
+            </div>
+          </div>
+          <div class="help-step">
+            <div class="help-step-num">2</div>
+            <div>
+              <p class="help-step-title" data-i18n="help.step2.title">Customize</p>
+              <p class="help-step-desc" data-i18n="help.step2.desc">Adjust background, frame, shadow, border and more from the right panel.</p>
+            </div>
+          </div>
+          <div class="help-step">
+            <div class="help-step-num">3</div>
+            <div>
+              <p class="help-step-title" data-i18n="help.step3.title">Export</p>
+              <p class="help-step-desc" data-i18n="help.step3.desc">Choose format, scale and click Export to download your beautiful image.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export progress overlay -->
+  <div class="export-overlay" id="exportOverlay" style="display:none">
+    <div class="export-progress">
+      <div class="export-spinner"></div>
+      <p data-i18n="export.processing">Processing...</p>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

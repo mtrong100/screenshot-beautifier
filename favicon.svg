@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7C4DFF"/>
+      <stop offset="100%" stop-color="#B47AFF"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#7C4DFF" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+  <!-- OneUI 8 style: rounded rect background -->
+  <rect width="48" height="48" rx="14" fill="url(#bg)" filter="url(#shadow)"/>
+  <!-- Screenshot frame icon -->
+  <rect x="10" y="13" width="28" height="20" rx="3" fill="none" stroke="white" stroke-width="2.5" opacity="0.9"/>
+  <!-- Browser dots -->
+  <circle cx="14.5" cy="17.5" r="1.5" fill="white" opacity="0.7"/>
+  <circle cx="19" cy="17.5" r="1.5" fill="white" opacity="0.7"/>
+  <circle cx="23.5" cy="17.5" r="1.5" fill="white" opacity="0.7"/>
+  <!-- Content lines -->
+  <rect x="13" y="22" width="14" height="2" rx="1" fill="white" opacity="0.8"/>
+  <rect x="13" y="26" width="20" height="2" rx="1" fill="white" opacity="0.5"/>
+  <rect x="13" y="30" width="11" height="2" rx="1" fill="white" opacity="0.4"/>
+  <!-- Sparkle / star accent -->
+  <path d="M37 8 L38.2 11 L41.5 11 L38.8 13 L39.8 16.5 L37 14.5 L34.2 16.5 L35.2 13 L32.5 11 L35.8 11 Z" fill="white" opacity="0.9" transform="scale(0.65) translate(21, -3)"/>
+</svg>
