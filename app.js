@@ -1,10 +1,23 @@
 /* ============================================================
    Screenshot Beautifier — Main App Logic
+   ------------------------------------------------------------
+   Everything runs client-side: the uploaded image never leaves
+   the browser. Sections below:
+
+     1. i18n strings (English + Vietnamese)
+     2. Style presets (gradients / solids / mesh backgrounds)
+     3. App state (settings + persistence)
+     4. Rendering (turns state into the live preview)
+     5. Image upload / export / copy-to-clipboard
+     6. Control panel wiring (init + event listeners)
+     7. Mobile bottom-sheet behaviour
+     8. PWA install flow (beforeinstallprompt + iOS fallback)
+     9. Boot sequence
    ============================================================ */
 
 'use strict';
 
-// ── i18n Strings ──
+// ── 1. i18n Strings ──────────────────────────────────────────
 const STRINGS = {
   en: {
     'upload.title': 'Drop your screenshot here',
@@ -14,6 +27,7 @@ const STRINGS = {
     'canvas.fit': 'Fit',
     'canvas.copy': 'Copy',
     'canvas.export': 'Export',
+    'sheet.customize': 'Customize',
     'ctrl.bg': 'Background',
     'ctrl.bg.gradient': 'Gradient',
     'ctrl.bg.solid': 'Solid',
@@ -60,6 +74,18 @@ const STRINGS = {
     'toast.reset': 'Settings reset',
     'toast.noimage': 'Please upload an image first',
     'toast.bgimage': 'Background image set',
+    'toast.installed': 'App installed!',
+    'pwa.banner.title': 'Install Screenshot Beautifier',
+    'pwa.banner.desc': 'Add it to your home screen for full-screen, offline-ready access.',
+    'pwa.banner.dismiss': 'Not now',
+    'pwa.banner.install': 'Install',
+    'pwa.ios.title': 'Install on iOS',
+    'pwa.ios.step1.title': 'Tap the Share button',
+    'pwa.ios.step1.desc': "Find it in Safari's toolbar.",
+    'pwa.ios.step2.title': 'Choose "Add to Home Screen"',
+    'pwa.ios.step2.desc': "Scroll the share sheet if you don't see it right away.",
+    'pwa.ios.step3.title': 'Tap Add',
+    'pwa.ios.step3.desc': 'The app icon will appear on your home screen, ready to open full-screen.',
   },
   vi: {
     'upload.title': 'Thả ảnh chụp màn hình vào đây',
@@ -69,6 +95,7 @@ const STRINGS = {
     'canvas.fit': 'Vừa khung',
     'canvas.copy': 'Sao chép',
     'canvas.export': 'Xuất ảnh',
+    'sheet.customize': 'Tuỳ chỉnh',
     'ctrl.bg': 'Nền',
     'ctrl.bg.gradient': 'Chuyển màu',
     'ctrl.bg.solid': 'Đơn sắc',
@@ -115,12 +142,24 @@ const STRINGS = {
     'toast.reset': 'Đã đặt lại cài đặt',
     'toast.noimage': 'Vui lòng tải ảnh lên trước',
     'toast.bgimage': 'Đã đặt ảnh nền',
+    'toast.installed': 'Đã cài đặt ứng dụng!',
+    'pwa.banner.title': 'Cài đặt Screenshot Beautifier',
+    'pwa.banner.desc': 'Thêm vào màn hình chính để dùng toàn màn hình, hoạt động cả khi mất mạng.',
+    'pwa.banner.dismiss': 'Để sau',
+    'pwa.banner.install': 'Cài đặt',
+    'pwa.ios.title': 'Cài đặt trên iOS',
+    'pwa.ios.step1.title': 'Nhấn nút Chia sẻ',
+    'pwa.ios.step1.desc': 'Biểu tượng này nằm trên thanh công cụ của Safari.',
+    'pwa.ios.step2.title': 'Chọn "Thêm vào MH chính"',
+    'pwa.ios.step2.desc': 'Cuộn danh sách chia sẻ nếu bạn chưa thấy ngay.',
+    'pwa.ios.step3.title': 'Nhấn Thêm',
+    'pwa.ios.step3.desc': 'Biểu tượng ứng dụng sẽ xuất hiện trên màn hình chính, sẵn sàng mở toàn màn hình.',
   }
 };
 
-// ── Gradient Presets ──
+// ── 2. Style Presets ─────────────────────────────────────────
 const GRADIENT_PRESETS = [
-  { label: 'Aurora', value: 'linear-gradient(135deg, #6750A4 0%, #B5C2F7 100%)' },
+  { label: 'Iris', value: 'linear-gradient(135deg, #5457E5 0%, #B9B8FF 100%)' },
   { label: 'Sunset', value: 'linear-gradient(135deg, #FF6B6B 0%, #FFE66D 100%)' },
   { label: 'Ocean', value: 'linear-gradient(135deg, #0F2027 0%, #203A43 50%, #2C5364 100%)' },
   { label: 'Peach', value: 'linear-gradient(135deg, #F093FB 0%, #F5576C 100%)' },
@@ -135,15 +174,15 @@ const GRADIENT_PRESETS = [
 ];
 
 const SOLID_PRESETS = [
-  '#6750A4', '#B5C2F7', '#F5576C', '#FFE66D',
+  '#5457E5', '#B9B8FF', '#F5576C', '#FFE66D',
   '#11998E', '#0F3460', '#FCB69F', '#84FAB0',
   '#FFFFFF', '#1C1B1F', '#E8EAF6', '#263238',
 ];
 
 const MESH_PRESETS = [
   {
-    label: 'Purple Dream',
-    value: 'radial-gradient(at 20% 20%, #6750A4 0px, transparent 50%), radial-gradient(at 80% 80%, #B5C2F7 0px, transparent 50%), radial-gradient(at 50% 50%, #E8DEF8 0px, transparent 60%)'
+    label: 'Iris Dream',
+    value: 'radial-gradient(at 20% 20%, #5457E5 0px, transparent 50%), radial-gradient(at 80% 80%, #B9B8FF 0px, transparent 50%), radial-gradient(at 50% 50%, #E1E0FF 0px, transparent 60%)'
   },
   {
     label: 'Ocean Breeze',
@@ -175,13 +214,13 @@ const MESH_PRESETS = [
   },
 ];
 
-// ── Default Settings ──
+// ── 3. App State ─────────────────────────────────────────────
 const DEFAULT_SETTINGS = {
   bgType: 'gradient',
   gradientIndex: 0,
   gradientAngle: 135,
   solidIndex: 0,
-  solidCustom: '#6750A4',
+  solidCustom: '#5457E5',
   meshIndex: 0,
   bgImageData: null,
   bgBlur: 0,
@@ -206,12 +245,11 @@ const DEFAULT_SETTINGS = {
   lang: 'en',
 };
 
-// ── App State ──
 let state = {};
 let imageData = null;
 let currentZoom = 'fit';
 
-// ── Utility ──
+// ── Small utilities ──
 function $(id) { return document.getElementById(id); }
 function $$(sel) { return document.querySelectorAll(sel); }
 
@@ -230,9 +268,9 @@ function loadState() {
 function saveState() {
   try {
     const toSave = { ...state };
-    delete toSave.bgImageData; // Don't save large images
+    delete toSave.bgImageData; // don't persist large data URLs
     localStorage.setItem('sb_settings', JSON.stringify(toSave));
-  } catch {}
+  } catch { /* localStorage unavailable (private mode, quota, etc.) — fail silently */ }
 }
 
 function showToast(key, icon = 'check_circle') {
@@ -260,12 +298,10 @@ function applyLang() {
 // ── Theme ──
 function applyTheme() {
   const t = state.theme;
-  let resolved = t;
-  if (t === 'system') {
-    resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  }
+  const resolved = t === 'system'
+    ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    : t;
   document.documentElement.setAttribute('data-theme', resolved);
-  // Update icon
   const icons = { light: 'light_mode', dark: 'dark_mode', system: 'brightness_auto' };
   $('themeIcon').textContent = icons[t] || 'brightness_auto';
 }
@@ -278,7 +314,7 @@ function cycleTheme() {
   saveState();
 }
 
-// ── Populate Swatches ──
+// ── Populate swatch grids ──
 function buildGradientSwatches() {
   const grid = $('gradientSwatches');
   grid.innerHTML = '';
@@ -289,8 +325,7 @@ function buildGradientSwatches() {
     el.title = p.label;
     el.addEventListener('click', () => {
       state.gradientIndex = i;
-      grid.querySelectorAll('.swatch-item').forEach((s, j) =>
-        s.classList.toggle('active', j === i));
+      grid.querySelectorAll('.swatch-item').forEach((s, j) => s.classList.toggle('active', j === i));
       renderOutput();
       saveState();
     });
@@ -310,8 +345,7 @@ function buildSolidSwatches() {
       state.solidIndex = i;
       state.solidCustom = c;
       $('solidColorPicker').value = c;
-      grid.querySelectorAll('.swatch-item').forEach((s, j) =>
-        s.classList.toggle('active', j === i));
+      grid.querySelectorAll('.swatch-item').forEach((s, j) => s.classList.toggle('active', j === i));
       renderOutput();
       saveState();
     });
@@ -331,8 +365,7 @@ function buildMeshSwatches() {
     el.style.aspectRatio = '1';
     el.addEventListener('click', () => {
       state.meshIndex = i;
-      grid.querySelectorAll('.swatch-item').forEach((s, j) =>
-        s.classList.toggle('active', j === i));
+      grid.querySelectorAll('.swatch-item').forEach((s, j) => s.classList.toggle('active', j === i));
       renderOutput();
       saveState();
     });
@@ -340,7 +373,7 @@ function buildMeshSwatches() {
   });
 }
 
-// ── Tab Groups ──
+// ── Tab / segmented group helpers ──
 function setupTabGroup(groupId, onChange) {
   const group = $(groupId);
   if (!group) return;
@@ -368,36 +401,25 @@ function setupSegmentedGroup(groupId, onChange) {
 function activateSegmented(groupId, val) {
   const group = $(groupId);
   if (!group) return;
-  group.querySelectorAll('.seg-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.val === String(val));
-  });
+  group.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.val === String(val)));
 }
 
 function activateTab(groupId, val) {
   const group = $(groupId);
   if (!group) return;
-  group.querySelectorAll('.tab-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.tab === val);
-  });
+  group.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === val));
 }
 
-// ── Render Output ──
+// ── 4. Render Output ─────────────────────────────────────────
 function getBgStyle() {
   if (state.bgType === 'gradient') {
     const preset = GRADIENT_PRESETS[state.gradientIndex]?.value || GRADIENT_PRESETS[0].value;
-    // Adjust angle
     return preset.replace(/\d+deg/, state.gradientAngle + 'deg');
   }
-  if (state.bgType === 'solid') {
-    return state.solidCustom || SOLID_PRESETS[0];
-  }
-  if (state.bgType === 'mesh') {
-    return MESH_PRESETS[state.meshIndex]?.value || MESH_PRESETS[0].value;
-  }
-  if (state.bgType === 'image' && state.bgImageData) {
-    return `url(${state.bgImageData}) center/cover no-repeat`;
-  }
-  return '#E8DEF8';
+  if (state.bgType === 'solid') return state.solidCustom || SOLID_PRESETS[0];
+  if (state.bgType === 'mesh') return MESH_PRESETS[state.meshIndex]?.value || MESH_PRESETS[0].value;
+  if (state.bgType === 'image' && state.bgImageData) return `url(${state.bgImageData}) center/cover no-repeat`;
+  return '#E1E0FF';
 }
 
 function renderOutput() {
@@ -407,21 +429,12 @@ function renderOutput() {
   const frame = $('outputFrame');
   const browserBar = $('browserBar');
   const phoneBar = $('phoneBar');
-  const wrapper = $('outputWrapper');
 
   // Background
   bg.style.background = getBgStyle();
   bg.style.padding = state.padding + 'px';
 
-  // Blur for image bg
-  if (state.bgType === 'image' && state.bgBlur > 0) {
-    const inner = bg.querySelector('.output-frame');
-    if (inner) inner.style.position = 'relative';
-    bg.style.position = 'relative';
-    // Backdrop blur overlay not needed - we use backdrop on frame
-  }
-
-  // Frame border radius
+  // Frame corner radius
   frame.style.borderRadius = state.radius + 'px';
   frame.style.overflow = 'hidden';
 
@@ -442,10 +455,9 @@ function renderOutput() {
     frame.style.boxShadow = 'none';
   }
 
-  // Frames
+  // Frame type (browser bar / phone notch)
   browserBar.style.display = state.frameType === 'browser' ? 'flex' : 'none';
   phoneBar.style.display = state.frameType === 'phone' ? 'flex' : 'none';
-
   if (state.frameType === 'browser') {
     browserBar.classList.toggle('dark-frame', state.browserStyle === 'dark');
     $('urlText').textContent = state.browserUrl || 'yourwebsite.com';
@@ -454,7 +466,7 @@ function renderOutput() {
     phoneBar.classList.toggle('light-frame', state.phoneStyle === 'light');
   }
 
-  // BG blur filter
+  // Background image blur
   if (state.bgType === 'image') {
     bg.style.backdropFilter = state.bgBlur > 0 ? `blur(${state.bgBlur}px)` : '';
   }
@@ -467,7 +479,7 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
-// ── Image Upload ──
+// ── 5. Image Upload / Export / Copy ─────────────────────────
 function loadImage(file) {
   if (!file || !file.type.startsWith('image/')) return;
   const reader = new FileReader();
@@ -493,20 +505,15 @@ function fitZoom() {
   stage.style.transformOrigin = 'center center';
 }
 
-// ── Export ──
 async function doExport() {
   if (!imageData) { showToast('toast.noimage', 'error'); return; }
   $('exportOverlay').style.display = 'flex';
-  await new Promise(r => setTimeout(r, 50));
+  await new Promise(r => setTimeout(r, 50)); // let the overlay paint before the (blocking) capture
   try {
     const target = $('outputWrapper');
     const scale = state.exportScale;
     const canvas = await html2canvas(target, {
-      scale: scale,
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: null,
-      logging: false,
+      scale, useCORS: true, allowTaint: true, backgroundColor: null, logging: false,
     });
     const fmt = state.exportFormat;
     const mime = fmt === 'jpg' ? 'image/jpeg' : fmt === 'webp' ? 'image/webp' : 'image/png';
@@ -530,23 +537,19 @@ async function doCopy() {
   try {
     const target = $('outputWrapper');
     const canvas = await html2canvas(target, {
-      scale: 2, useCORS: true, allowTaint: true,
-      backgroundColor: null, logging: false,
+      scale: 2, useCORS: true, allowTaint: true, backgroundColor: null, logging: false,
     });
     canvas.toBlob(async blob => {
       try {
-        await navigator.clipboard.write([
-          new ClipboardItem({ 'image/png': blob })
-        ]);
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
         showToast('toast.copied', 'content_copy');
       } catch { showToast('Clipboard not supported', 'error'); }
     });
   } catch (err) { console.error(err); }
 }
 
-// ── Control init ──
+// ── 6. Control panel init + event wiring ─────────────────────
 function initControls() {
-  // Restore all UI state
   activateTab('bgTypeGroup', state.bgType);
   showBgPanel(state.bgType);
 
@@ -593,8 +596,7 @@ function initControls() {
 
   $('solidColorPicker').value = state.solidCustom;
 
-  // BG image restore (not stored in localStorage due to size)
-  if (state.bgImageData) showBgImagePreview(state.bgImageData);
+  if (state.bgImageData) showBgImagePreview(state.bgImageData); // not persisted, but restores mid-session
 }
 
 function showBgPanel(type) {
@@ -612,8 +614,7 @@ function showFramePanel(type) {
 }
 
 function toggleQualityRow() {
-  const fmt = state.exportFormat;
-  $('qualityRow').style.display = fmt !== 'png' ? 'flex' : 'none';
+  $('qualityRow').style.display = state.exportFormat !== 'png' ? 'flex' : 'none';
 }
 
 function showBgImagePreview(data) {
@@ -621,7 +622,6 @@ function showBgImagePreview(data) {
   $('bgImageThumb').src = data;
 }
 
-// ── Event Listeners ──
 function bindEvents() {
   // Upload
   const uploadZone = $('uploadZone');
@@ -644,10 +644,7 @@ function bindEvents() {
     const items = e.clipboardData?.items;
     if (!items) return;
     for (const item of items) {
-      if (item.type.startsWith('image/')) {
-        loadImage(item.getAsFile());
-        break;
-      }
+      if (item.type.startsWith('image/')) { loadImage(item.getAsFile()); break; }
     }
   });
 
@@ -674,12 +671,12 @@ function bindEvents() {
     showToast(state.lang === 'en' ? 'English' : 'Tiếng Việt', 'translate');
   });
 
-  // Help
+  // Help dialog
   $('helpBtn').addEventListener('click', () => { $('helpOverlay').style.display = 'flex'; });
   $('closeHelp').addEventListener('click', () => { $('helpOverlay').style.display = 'none'; });
   $('helpOverlay').addEventListener('click', e => { if (e.target === $('helpOverlay')) $('helpOverlay').style.display = 'none'; });
 
-  // BG Type tabs
+  // BG type tabs
   setupTabGroup('bgTypeGroup', val => {
     state.bgType = val;
     showBgPanel(val);
@@ -702,7 +699,7 @@ function bindEvents() {
     saveState();
   });
 
-  // BG Image
+  // Background image
   $('bgImageBtn').addEventListener('click', () => $('bgImageInput').click());
   $('bgImageInput').addEventListener('change', e => {
     const file = e.target.files[0];
@@ -745,31 +742,16 @@ function bindEvents() {
     renderOutput();
     saveState();
   });
-
-  setupSegmentedGroup('browserStyleGroup', val => {
-    state.browserStyle = val;
-    renderOutput();
-    saveState();
-  });
-
+  setupSegmentedGroup('browserStyleGroup', val => { state.browserStyle = val; renderOutput(); saveState(); });
   $('browserUrl').addEventListener('input', debounce(() => {
     state.browserUrl = $('browserUrl').value;
     renderOutput();
     saveState();
   }, 300));
-
-  setupSegmentedGroup('phoneStyleGroup', val => {
-    state.phoneStyle = val;
-    renderOutput();
-    saveState();
-  });
+  setupSegmentedGroup('phoneStyleGroup', val => { state.phoneStyle = val; renderOutput(); saveState(); });
 
   // Shadow
-  $('shadowToggle').addEventListener('change', () => {
-    state.shadowEnabled = $('shadowToggle').checked;
-    renderOutput();
-    saveState();
-  });
+  $('shadowToggle').addEventListener('change', () => { state.shadowEnabled = $('shadowToggle').checked; renderOutput(); saveState(); });
   $('shadowSize').addEventListener('input', () => {
     state.shadowSize = +$('shadowSize').value;
     $('shadowSizeVal').textContent = state.shadowSize;
@@ -782,13 +764,9 @@ function bindEvents() {
     renderOutput();
     saveState();
   });
-  $('shadowColor').addEventListener('input', () => {
-    state.shadowColor = $('shadowColor').value;
-    renderOutput();
-    saveState();
-  });
+  $('shadowColor').addEventListener('input', () => { state.shadowColor = $('shadowColor').value; renderOutput(); saveState(); });
 
-  // Border / Radius
+  // Border / radius
   $('radiusSlider').addEventListener('input', () => {
     state.radius = +$('radiusSlider').value;
     $('radiusVal').textContent = state.radius + 'px';
@@ -807,11 +785,7 @@ function bindEvents() {
     renderOutput();
     saveState();
   });
-  $('borderColor').addEventListener('input', () => {
-    state.borderColor = $('borderColor').value;
-    renderOutput();
-    saveState();
-  });
+  $('borderColor').addEventListener('input', () => { state.borderColor = $('borderColor').value; renderOutput(); saveState(); });
   $('borderOpacity').addEventListener('input', () => {
     state.borderOpacity = +$('borderOpacity').value;
     $('borderOpacityVal').textContent = state.borderOpacity + '%';
@@ -819,28 +793,22 @@ function bindEvents() {
     saveState();
   });
 
-  // Export
-  setupSegmentedGroup('exportFormatGroup', val => {
-    state.exportFormat = val;
-    toggleQualityRow();
-    saveState();
-  });
-  setupSegmentedGroup('exportScaleGroup', val => {
-    state.exportScale = +val;
-    saveState();
-  });
+  // Export settings
+  setupSegmentedGroup('exportFormatGroup', val => { state.exportFormat = val; toggleQualityRow(); saveState(); });
+  setupSegmentedGroup('exportScaleGroup', val => { state.exportScale = +val; saveState(); });
   $('exportQuality').addEventListener('input', () => {
     state.exportQuality = +$('exportQuality').value;
     $('exportQualityVal').textContent = state.exportQuality + '%';
     saveState();
   });
 
-  // Export & Copy buttons
+  // Export / copy actions
   $('exportBtn').addEventListener('click', doExport);
   $('exportBtnBottom').addEventListener('click', doExport);
   $('copyBtn').addEventListener('click', doCopy);
+  $('mobileFab').addEventListener('click', doExport);
 
-  // Zoom buttons
+  // Zoom controls
   $('btnZoomFit').addEventListener('click', () => {
     currentZoom = 'fit';
     [$('btnZoomFit'), $('btnZoom100'), $('btnZoom50')].forEach(b => b.classList.remove('active'));
@@ -864,8 +832,7 @@ function bindEvents() {
   // Reset
   $('resetBtn').addEventListener('click', () => {
     if (!confirm('Reset all settings?')) return;
-    const lang = state.lang;
-    const theme = state.theme;
+    const { lang, theme } = state;
     state = { ...DEFAULT_SETTINGS, lang, theme };
     saveState();
     initControls();
@@ -873,19 +840,115 @@ function bindEvents() {
     showToast('toast.reset', 'restart_alt');
   });
 
-  // Scroll for top bar shadow
+  // Top bar elevation on scroll
   window.addEventListener('scroll', () => {
     $('topBar').classList.toggle('scrolled', window.scrollY > 0);
   });
+
+  bindSheetEvents();
+  bindInstallEvents();
 }
 
-// ── Init ──
+// ── 7. Mobile bottom-sheet behaviour ──────────────────────────
+// Below 768px the controls panel becomes a draggable-feeling
+// Material bottom sheet (see the CSS "Responsive" section). This
+// just toggles the `expanded` / `sheet-open` classes that drive it.
+function setSheetExpanded(expanded) {
+  $('controlsPanel').classList.toggle('expanded', expanded);
+  document.body.classList.toggle('sheet-open', expanded);
+  $('sheetHandle').setAttribute('aria-expanded', String(expanded));
+}
+
+function bindSheetEvents() {
+  $('sheetHandle').addEventListener('click', () => {
+    const isExpanded = $('controlsPanel').classList.contains('expanded');
+    setSheetExpanded(!isExpanded);
+  });
+  $('sheetBackdrop').addEventListener('click', () => setSheetExpanded(false));
+}
+
+// ── 8. PWA install flow ───────────────────────────────────────
+// Chromium browsers fire `beforeinstallprompt`; we stash the event
+// and trigger it later from either the top-bar button or the
+// dismissible banner. iOS Safari has no such API, so we detect it
+// separately and show manual "Add to Home Screen" instructions.
+let deferredInstallPrompt = null;
+const INSTALL_DISMISS_KEY = 'sb_install_dismissed';
+
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function isIos() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent);
+}
+
+function maybeShowInstallBanner() {
+  if (localStorage.getItem(INSTALL_DISMISS_KEY)) return;
+  $('installBanner').hidden = false;
+}
+
+function dismissInstallUi() {
+  $('installBanner').hidden = true;
+  try { localStorage.setItem(INSTALL_DISMISS_KEY, '1'); } catch { /* ignore */ }
+}
+
+async function triggerInstall() {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    $('installBtn').hidden = true;
+    $('installBanner').hidden = true;
+    if (outcome === 'accepted') showToast('toast.installed', 'check_circle');
+  } else if (isIos()) {
+    $('iosInstallOverlay').style.display = 'flex';
+  }
+}
+
+function bindInstallEvents() {
+  $('installBtn').addEventListener('click', triggerInstall);
+  $('installBannerInstall').addEventListener('click', triggerInstall);
+  $('installBannerDismiss').addEventListener('click', dismissInstallUi);
+  $('closeIosInstall').addEventListener('click', () => { $('iosInstallOverlay').style.display = 'none'; });
+  $('iosInstallOverlay').addEventListener('click', e => {
+    if (e.target === $('iosInstallOverlay')) $('iosInstallOverlay').style.display = 'none';
+  });
+}
+
+function initInstallUi() {
+  if (isStandalone()) return; // already running as an installed app — nothing to offer
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    $('installBtn').hidden = false;
+    maybeShowInstallBanner();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    $('installBtn').hidden = true;
+    $('installBanner').hidden = true;
+    deferredInstallPrompt = null;
+    showToast('toast.installed', 'check_circle');
+  });
+
+  // iOS never fires beforeinstallprompt, so surface the button
+  // immediately and rely on triggerInstall()'s manual-steps dialog.
+  if (isIos()) {
+    $('installBtn').hidden = false;
+    maybeShowInstallBanner();
+  }
+}
+
+// ── 9. Boot sequence ──────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   loadState();
   applyTheme();
   applyLang();
 
-  // Simulated skeleton loading
+  // Simulated skeleton loading — a brief, intentional pause so the
+  // control panel doesn't just "pop in" once fonts/icons settle.
   setTimeout(() => {
     $('skeletonGroup').style.display = 'none';
     const inner = $('controlsInner');
@@ -901,16 +964,14 @@ document.addEventListener('DOMContentLoaded', () => {
   }, 800);
 
   bindEvents();
+  initInstallUi();
 
-  // Hide splash
-  setTimeout(() => {
-    $('splash').classList.add('hidden');
-  }, 1200);
+  setTimeout(() => { $('splash').classList.add('hidden'); }, 1200);
 });
 
-// ── PWA Service Worker ──
+// Register the service worker for offline support + installability.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.register('sw.js').catch(() => { /* offline support is a bonus, not required */ });
   });
 }

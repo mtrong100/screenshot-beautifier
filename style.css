@@ -1,102 +1,137 @@
 /* ============================================================
    Screenshot Beautifier — Material Design 3 Style System
+   ------------------------------------------------------------
+   Palette: "Iris & Plum" — an indigo-violet primary paired with
+   a muted teal secondary and a rose-plum tertiary accent, tying
+   the app chrome to the gradient presets it lets you paint with.
+
+   Sections in this file:
+     1. Design tokens (light + dark)
+     2. Base reset & global elements (splash, top app bar, buttons)
+     3. Canvas / preview panel
+     4. Controls panel (desktop side panel + mobile bottom sheet)
+     5. Shared form controls (sliders, switches, swatches, inputs)
+     6. Overlays (toast, dialogs, export spinner)
+     7. PWA install banner + mobile FAB
+     8. Responsive rules
    ============================================================ */
 
-/* ── Imports & Variables ── */
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
 
+/* ── 1. Design tokens ───────────────────────────────────────── */
 :root {
-  /* MD3 Primary */
-  --md-primary: #6750A4;
+  /* Primary — Iris (indigo-violet) */
+  --md-primary: #5457E5;
   --md-on-primary: #FFFFFF;
-  --md-primary-container: #EADDFF;
-  --md-on-primary-container: #21005D;
+  --md-primary-container: #E1E0FF;
+  --md-on-primary-container: #0E0B78;
 
-  /* MD3 Secondary */
-  --md-secondary: #625B71;
+  /* Secondary — muted teal, used for tonal chips/badges */
+  --md-secondary: #386660;
   --md-on-secondary: #FFFFFF;
-  --md-secondary-container: #E8DEF8;
+  --md-secondary-container: #BBECE3;
+  --md-on-secondary-container: #00201C;
 
-  /* MD3 Tertiary */
-  --md-tertiary: #7D5260;
-  --md-tertiary-container: #FFD8E4;
+  /* Tertiary — rose/plum, used sparingly as a warm accent */
+  --md-tertiary: #984061;
+  --md-on-tertiary: #FFFFFF;
+  --md-tertiary-container: #FFD9E3;
+  --md-on-tertiary-container: #3E0021;
 
-  /* MD3 Surface */
-  --md-surface: #FFFBFE;
-  --md-surface-1: #F5EEFF;
-  --md-surface-2: #EDE7F9;
-  --md-surface-3: #E6DFF5;
-  --md-surface-variant: #E7E0EC;
-  --md-on-surface: #1C1B1F;
-  --md-on-surface-variant: #49454F;
-  --md-outline: #79747E;
-  --md-outline-variant: #CAC4D0;
+  /* Surfaces — near-white with a faint violet tint */
+  --md-surface: #FCFBFF;
+  --md-surface-1: #F3F1FE;
+  --md-surface-2: #ECE9FD;
+  --md-surface-3: #E4E1FB;
+  --md-surface-variant: #E4E1EC;
+  --md-on-surface: #1B1B21;
+  --md-on-surface-variant: #46464F;
+  --md-outline: #767680;
+  --md-outline-variant: #C7C5D0;
 
-  /* MD3 Background */
-  --md-background: #FFFBFE;
-  --md-on-background: #1C1B1F;
+  --md-background: #FCFBFF;
+  --md-on-background: #1B1B21;
 
-  /* MD3 Error */
-  --md-error: #B3261E;
-  --md-error-container: #F9DEDC;
+  --md-error: #BA1A1A;
+  --md-on-error: #FFFFFF;
+  --md-error-container: #FFDAD6;
+
+  /* Brand gradient — reused for the logo mark, splash icon, install banner */
+  --brand-gradient: linear-gradient(135deg, #5457E5 0%, #984061 100%);
 
   /* Elevation shadows */
-  --elevation-1: 0 1px 2px rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.1);
-  --elevation-2: 0 2px 4px rgba(0,0,0,.07), 0 3px 8px rgba(0,0,0,.1);
-  --elevation-3: 0 4px 8px rgba(0,0,0,.08), 0 6px 16px rgba(0,0,0,.1);
+  --elevation-1: 0 1px 2px rgba(20,10,60,.06), 0 1px 3px rgba(20,10,60,.1);
+  --elevation-2: 0 2px 4px rgba(20,10,60,.08), 0 4px 10px rgba(20,10,60,.1);
+  --elevation-3: 0 6px 10px rgba(20,10,60,.1), 0 10px 24px rgba(20,10,60,.14);
 
   /* Typography */
   --font-main: 'Be Vietnam Pro', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
-  /* Radius */
+  /* Radius scale */
   --radius-xs: 4px;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 24px;
+  --radius-xxl: 28px;
   --radius-full: 9999px;
 
-  /* Transitions */
+  /* Motion */
   --trans-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
   --trans-std: 250ms cubic-bezier(0.2, 0, 0, 1);
   --trans-slow: 400ms cubic-bezier(0.2, 0, 0, 1);
+  --trans-sheet: 340ms cubic-bezier(0.2, 0, 0, 1);
 
   /* Layout */
   --top-bar-height: 64px;
-  --controls-width: 320px;
+  --controls-width: 340px;
+  --sheet-peek: 56px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
 }
 
 /* ── Dark theme ── */
 [data-theme="dark"] {
-  --md-primary: #D0BCFF;
-  --md-on-primary: #381E72;
-  --md-primary-container: #4F378B;
-  --md-on-primary-container: #EADDFF;
-  --md-secondary: #CCC2DC;
-  --md-on-secondary: #332D41;
-  --md-secondary-container: #4A4458;
-  --md-tertiary: #EFB8C8;
-  --md-tertiary-container: #633B48;
-  --md-surface: #1C1B1F;
-  --md-surface-1: #261E32;
-  --md-surface-2: #2B2135;
-  --md-surface-3: #302539;
-  --md-surface-variant: #49454F;
-  --md-on-surface: #E6E1E5;
-  --md-on-surface-variant: #CAC4D0;
-  --md-outline: #938F99;
-  --md-outline-variant: #49454F;
-  --md-background: #1C1B1F;
-  --md-on-background: #E6E1E5;
-  --md-error: #F2B8B5;
-  --md-error-container: #8C1D18;
-  --elevation-1: 0 1px 2px rgba(0,0,0,.3), 0 1px 3px rgba(0,0,0,.4);
-  --elevation-2: 0 2px 4px rgba(0,0,0,.35), 0 3px 8px rgba(0,0,0,.4);
-  --elevation-3: 0 4px 8px rgba(0,0,0,.4), 0 6px 16px rgba(0,0,0,.45);
+  --md-primary: #C4C1FF;
+  --md-on-primary: #24229C;
+  --md-primary-container: #3B39B4;
+  --md-on-primary-container: #E1E0FF;
+
+  --md-secondary: #A0D0C7;
+  --md-on-secondary: #033730;
+  --md-secondary-container: #1F4D47;
+  --md-on-secondary-container: #BBECE3;
+
+  --md-tertiary: #FFB1CA;
+  --md-on-tertiary: #5E1235;
+  --md-tertiary-container: #7C2A4A;
+  --md-on-tertiary-container: #FFD9E3;
+
+  --md-surface: #131318;
+  --md-surface-1: #1C1B25;
+  --md-surface-2: #22212E;
+  --md-surface-3: #282735;
+  --md-surface-variant: #46464F;
+  --md-on-surface: #E5E1E9;
+  --md-on-surface-variant: #C8C5D0;
+  --md-outline: #918F9A;
+  --md-outline-variant: #46464F;
+
+  --md-background: #131318;
+  --md-on-background: #E5E1E9;
+
+  --md-error: #FFB4AB;
+  --md-on-error: #690005;
+  --md-error-container: #93000A;
+
+  --brand-gradient: linear-gradient(135deg, #6D70FF 0%, #B65478 100%);
+
+  --elevation-1: 0 1px 2px rgba(0,0,0,.35), 0 1px 3px rgba(0,0,0,.4);
+  --elevation-2: 0 2px 4px rgba(0,0,0,.4), 0 4px 10px rgba(0,0,0,.45);
+  --elevation-3: 0 6px 10px rgba(0,0,0,.45), 0 10px 24px rgba(0,0,0,.5);
 }
 
-/* ── Base Reset ── */
+/* ── 2. Base reset & global elements ───────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 html {
@@ -115,6 +150,19 @@ body {
   transition: background var(--trans-std), color var(--trans-std);
 }
 
+/* Focus visibility kept for keyboard users across every interactive control */
+button:focus-visible,
+input:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--md-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
 /* ── Splash Screen ── */
 .splash {
   position: fixed; inset: 0;
@@ -127,8 +175,8 @@ body {
 .splash-inner { display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .splash-icon {
   width: 72px; height: 72px;
-  background: var(--md-primary-container);
-  color: var(--md-on-primary-container);
+  background: var(--brand-gradient);
+  color: #fff;
   border-radius: var(--radius-xl);
   display: flex; align-items: center; justify-content: center;
   font-size: 36px;
@@ -138,9 +186,9 @@ body {
 .splash-icon .material-icons-round { font-size: 36px; }
 @keyframes splashPulse {
   0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.05); }
+  50% { transform: scale(1.06); }
 }
-.splash-title { font-size: 20px; font-weight: 600; color: var(--md-on-background); }
+.splash-title { font-size: 20px; font-weight: 700; color: var(--md-on-background); }
 .splash-loader {
   width: 200px; height: 4px;
   background: var(--md-surface-variant);
@@ -149,7 +197,7 @@ body {
 }
 .splash-bar {
   height: 100%; width: 40%;
-  background: var(--md-primary);
+  background: var(--brand-gradient);
   border-radius: var(--radius-full);
   animation: splashLoad 1s ease-in-out forwards;
 }
@@ -163,7 +211,9 @@ body {
 .top-app-bar {
   position: fixed; top: 0; left: 0; right: 0;
   height: var(--top-bar-height);
-  background: var(--md-surface);
+  background: color-mix(in srgb, var(--md-surface) 88%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
   border-bottom: 1px solid var(--md-outline-variant);
   z-index: 100;
   transition: background var(--trans-std), box-shadow var(--trans-std);
@@ -173,23 +223,27 @@ body {
   max-width: 100%;
   height: 100%;
   padding: 0 16px;
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
   display: flex; align-items: center; gap: 12px;
 }
 .top-app-bar-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
-.top-app-bar-right { display: flex; align-items: center; gap: 4px; }
+.top-app-bar-right { display: flex; align-items: center; gap: 2px; }
 .app-logo {
   width: 40px; height: 40px;
-  background: var(--md-primary-container);
-  color: var(--md-primary);
+  background: var(--brand-gradient);
+  color: #fff;
   border-radius: var(--radius-md);
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
+  box-shadow: var(--elevation-1);
 }
 .app-logo .material-icons-round { font-size: 20px; }
 .app-title {
-  font-size: 18px; font-weight: 600;
+  font-size: 18px; font-weight: 700;
   color: var(--md-on-surface);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  letter-spacing: -0.01em;
 }
 
 /* ── Icon Button ── */
@@ -200,11 +254,13 @@ body {
   border-radius: var(--radius-full);
   display: flex; align-items: center; justify-content: center;
   cursor: pointer;
-  transition: background var(--trans-fast), color var(--trans-fast);
+  transition: background var(--trans-fast), color var(--trans-fast), transform var(--trans-fast);
   position: relative; overflow: hidden;
+  flex-shrink: 0;
 }
+.icon-btn[hidden] { display: none; }
 .icon-btn:hover { background: color-mix(in srgb, var(--md-on-surface) 8%, transparent); }
-.icon-btn:active { background: color-mix(in srgb, var(--md-on-surface) 12%, transparent); }
+.icon-btn:active { background: color-mix(in srgb, var(--md-on-surface) 12%, transparent); transform: scale(0.94); }
 .icon-btn.sm { width: 32px; height: 32px; }
 .icon-btn .material-icons-round { font-size: 20px; }
 .danger-btn { color: var(--md-error) !important; }
@@ -214,7 +270,7 @@ body {
   height: 40px;
   padding: 0 24px;
   border: none; border-radius: var(--radius-full);
-  font-family: var(--font-main); font-size: 14px; font-weight: 500;
+  font-family: var(--font-main); font-size: 14px; font-weight: 600;
   display: inline-flex; align-items: center; gap: 8px;
   cursor: pointer;
   transition: all var(--trans-fast);
@@ -230,13 +286,14 @@ body {
 }
 .md-btn-filled:hover {
   box-shadow: var(--elevation-2);
-  background: color-mix(in srgb, var(--md-primary) 92%, white);
+  background: color-mix(in srgb, var(--md-primary) 90%, black);
 }
+.md-btn-filled:active { transform: scale(0.98); }
 .md-btn-tonal {
   background: var(--md-secondary-container);
-  color: var(--md-on-secondary-container, var(--md-on-surface));
+  color: var(--md-on-secondary-container);
 }
-.md-btn-tonal:hover { background: color-mix(in srgb, var(--md-secondary-container) 88%, var(--md-on-surface)); }
+.md-btn-tonal:hover { background: color-mix(in srgb, var(--md-secondary-container) 85%, var(--md-on-secondary-container)); }
 .md-btn-outlined {
   background: transparent;
   color: var(--md-primary);
@@ -252,7 +309,7 @@ body {
 .md-btn.full-width { width: 100%; justify-content: center; }
 .md-btn.mt8 { margin-top: 8px; }
 
-/* ── Main Layout ── */
+/* ── 3. Main Layout & Canvas Panel ─────────────────────────── */
 .main-layout {
   margin-top: var(--top-bar-height);
   display: flex;
@@ -260,7 +317,6 @@ body {
   overflow: hidden;
 }
 
-/* ── Canvas Panel ── */
 .canvas-panel {
   flex: 1;
   min-width: 0;
@@ -290,15 +346,16 @@ body {
   text-align: center; max-width: 380px;
 }
 .upload-icon-wrap {
-  width: 80px; height: 80px;
-  background: var(--md-primary-container);
-  color: var(--md-primary);
+  width: 84px; height: 84px;
+  background: var(--brand-gradient);
+  color: #fff;
   border-radius: var(--radius-xl);
   display: flex; align-items: center; justify-content: center;
   margin-bottom: 8px;
+  box-shadow: var(--elevation-2);
 }
-.upload-icon-wrap .material-icons-round { font-size: 40px; }
-.upload-title { font-size: 20px; font-weight: 600; color: var(--md-on-surface); }
+.upload-icon-wrap .material-icons-round { font-size: 42px; }
+.upload-title { font-size: 20px; font-weight: 700; color: var(--md-on-surface); }
 .upload-sub { font-size: 14px; color: var(--md-on-surface-variant); }
 .upload-hint {
   font-size: 12px; color: var(--md-outline);
@@ -327,7 +384,7 @@ body {
 .chip-btn:hover { background: var(--md-surface-variant); }
 .chip-btn.active {
   background: var(--md-secondary-container);
-  color: var(--md-on-surface);
+  color: var(--md-on-secondary-container);
   border-color: transparent;
 }
 .canvas-viewport {
@@ -338,8 +395,7 @@ body {
   justify-content: center;
   padding: 40px 40px 60px;
   background: repeating-conic-gradient(var(--md-surface-variant) 0% 25%, transparent 0% 50%) 0 0 / 20px 20px;
-  /* Ensure content is never clipped at top */
-  min-height: 0;
+  min-height: 0; /* keep content from being clipped at the top */
 }
 .canvas-viewport::-webkit-scrollbar { width: 6px; height: 6px; }
 .canvas-viewport::-webkit-scrollbar-track { background: transparent; }
@@ -347,11 +403,7 @@ body {
   background: var(--md-outline-variant);
   border-radius: var(--radius-full);
 }
-.canvas-stage {
-  display: inline-block;
-  /* Center vertically when content is shorter than viewport */
-  margin: auto;
-}
+.canvas-stage { display: inline-block; margin: auto; }
 .output-wrapper { display: inline-block; transition: all var(--trans-std); }
 .output-bg {
   border-radius: var(--radius-md);
@@ -369,7 +421,7 @@ body {
   pointer-events: none; user-select: none;
 }
 
-/* ── Browser Bar ── */
+/* ── Browser Bar (macOS-style frame) ── */
 .browser-bar {
   display: flex; align-items: center; gap: 8px;
   padding: 10px 14px;
@@ -415,7 +467,7 @@ body {
 }
 .phone-bar.light-frame .phone-notch { background: #1a1a1a; }
 
-/* ── Controls Panel ── */
+/* ── 4. Controls Panel (desktop side panel) ────────────────── */
 .controls-panel {
   width: var(--controls-width);
   flex-shrink: 0;
@@ -425,12 +477,22 @@ body {
   overflow: hidden;
   transition: background var(--trans-std);
 }
-.controls-scroll { flex: 1; overflow-y: auto; padding: 16px; }
+.controls-scroll { flex: 1; overflow-y: auto; padding: 16px; min-height: 0; }
 .controls-scroll::-webkit-scrollbar { width: 4px; }
 .controls-scroll::-webkit-scrollbar-track { background: transparent; }
 .controls-scroll::-webkit-scrollbar-thumb {
   background: var(--md-outline-variant);
   border-radius: var(--radius-full);
+}
+
+/* Drag handle for the mobile bottom sheet — invisible/inert on desktop */
+.sheet-handle {
+  display: none;
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-family: var(--font-main);
+  cursor: pointer;
 }
 
 /* ── Skeleton Loading ── */
@@ -466,7 +528,7 @@ body {
 }
 .ctrl-section-header {
   display: flex; align-items: center; gap: 8px;
-  font-size: 14px; font-weight: 600;
+  font-size: 14px; font-weight: 700;
   color: var(--md-on-surface);
   margin-bottom: 14px;
 }
@@ -499,7 +561,7 @@ body {
   border: none; border-radius: var(--radius-sm);
   background: transparent;
   color: var(--md-on-surface-variant);
-  font-size: 12px; font-family: var(--font-main); font-weight: 500;
+  font-size: 12px; font-family: var(--font-main); font-weight: 600;
   cursor: pointer;
   transition: all var(--trans-fast);
   white-space: nowrap;
@@ -522,18 +584,18 @@ body {
   border: none; border-right: 1px solid var(--md-outline);
   background: transparent;
   color: var(--md-on-surface-variant);
-  font-size: 12px; font-family: var(--font-main); font-weight: 500;
+  font-size: 12px; font-family: var(--font-main); font-weight: 600;
   cursor: pointer;
   transition: all var(--trans-fast);
 }
 .seg-btn:last-child { border-right: none; }
 .seg-btn.active {
   background: var(--md-secondary-container);
-  color: var(--md-on-surface);
+  color: var(--md-on-secondary-container);
 }
 .seg-btn:hover:not(.active) { background: var(--md-surface-variant); }
 
-/* ── Slider ── */
+/* ── 5. Shared form controls ────────────────────────────────── */
 .md-slider {
   flex: 1; height: 4px;
   -webkit-appearance: none;
@@ -557,11 +619,17 @@ body {
 .md-slider:hover::-webkit-slider-thumb {
   box-shadow: 0 0 0 8px color-mix(in srgb, var(--md-primary) 12%, transparent);
 }
+.md-slider::-moz-range-thumb {
+  width: 20px; height: 20px; border: none;
+  background: var(--md-primary);
+  border-radius: 50%;
+  cursor: grab;
+}
 
 .value-badge {
   background: var(--md-secondary-container);
-  color: var(--md-on-surface);
-  font-size: 11px; font-family: var(--font-mono); font-weight: 500;
+  color: var(--md-on-secondary-container);
+  font-size: 11px; font-family: var(--font-mono); font-weight: 600;
   padding: 2px 8px;
   border-radius: var(--radius-full);
   min-width: 44px; text-align: center;
@@ -644,22 +712,21 @@ body {
   transition: all var(--trans-fast);
   position: relative;
 }
-.swatch-item:hover { transform: scale(1.1); }
+.swatch-item:hover { transform: scale(1.08); }
 .swatch-item.active {
-  border-color: var(--md-on-background);
-  box-shadow: var(--elevation-2);
+  border-color: var(--md-primary);
+  box-shadow: var(--elevation-2), 0 0 0 2px var(--md-surface-1);
 }
 .swatch-item.active::after {
   content: '';
   position: absolute; inset: 0;
   border-radius: calc(var(--radius-sm) - 2px);
-  background: rgba(255,255,255,.3);
+  background: rgba(255,255,255,.25);
 }
 
 /* ── Background Panels ── */
 .bg-panel { display: block; }
 .bg-panel.hidden { display: none; }
-.frame-panel { }
 .frame-panel.hidden { display: none; }
 .hidden { display: none !important; }
 
@@ -673,12 +740,13 @@ body {
 }
 .bg-image-preview img { width: 48px; height: 48px; object-fit: cover; border-radius: var(--radius-sm); }
 
-/* ── Spacer ── */
 .spacer { flex: 1; }
 
-/* ── Toast ── */
+/* ── 6. Overlays: Toast, Dialogs, Export spinner ───────────── */
 .toast-container {
-  position: fixed; bottom: 24px; left: 50%;
+  position: fixed;
+  bottom: calc(24px + var(--safe-b));
+  left: 50%;
   transform: translateX(-50%);
   display: flex; flex-direction: column; align-items: center; gap: 8px;
   z-index: 9000;
@@ -696,9 +764,7 @@ body {
   pointer-events: all;
   white-space: nowrap;
 }
-.toast.toast-out {
-  animation: toastOut 200ms ease-in forwards;
-}
+.toast.toast-out { animation: toastOut 200ms ease-in forwards; }
 @keyframes toastIn {
   from { opacity: 0; transform: translateY(16px) scale(.9); }
   to { opacity: 1; transform: translateY(0) scale(1); }
@@ -712,7 +778,7 @@ body {
 /* ── Dialog ── */
 .dialog-overlay {
   position: fixed; inset: 0;
-  background: rgba(0,0,0,.5);
+  background: rgba(15,10,35,.5);
   display: flex; align-items: center; justify-content: center;
   z-index: 500;
   padding: 16px;
@@ -727,7 +793,7 @@ body {
 .dialog-header {
   display: flex; align-items: center; gap: 12px;
   padding: 20px 20px 0;
-  font-size: 18px; font-weight: 600;
+  font-size: 18px; font-weight: 700;
   color: var(--md-on-surface);
 }
 .dialog-header .material-icons-round { color: var(--md-primary); }
@@ -743,13 +809,13 @@ body {
   display: flex; align-items: center; justify-content: center;
   font-weight: 700; font-size: 14px;
 }
-.help-step-title { font-size: 14px; font-weight: 600; color: var(--md-on-surface); margin-bottom: 2px; }
+.help-step-title { font-size: 14px; font-weight: 700; color: var(--md-on-surface); margin-bottom: 2px; }
 .help-step-desc { font-size: 13px; color: var(--md-on-surface-variant); }
 
 /* ── Export Overlay ── */
 .export-overlay {
   position: fixed; inset: 0;
-  background: rgba(0,0,0,.6);
+  background: rgba(15,10,35,.6);
   display: flex; align-items: center; justify-content: center;
   z-index: 600;
 }
@@ -770,46 +836,153 @@ body {
 @keyframes spin { to { transform: rotate(360deg); } }
 .export-progress p { font-size: 16px; font-weight: 500; color: var(--md-on-surface); }
 
-/* ── Danger text ── */
 .danger-text { color: var(--md-error) !important; }
 
-/* ── Responsive ── */
-@media (max-width: 768px) {
-  :root { --controls-width: 100%; }
-  .main-layout { flex-direction: column; }
-  .canvas-panel {
-    flex: none;
-    height: 45dvh;
-    min-height: 260px;
-  }
-  .controls-panel {
-    width: 100%; flex: 1;
-    border-left: none;
-    border-top: 1px solid var(--md-outline-variant);
-  }
-  .canvas-toolbar { gap: 4px; padding: 8px 12px; }
-  .md-btn { padding: 0 16px; height: 36px; font-size: 13px; }
-  .app-title { font-size: 15px; }
+/* ── 7. PWA install banner + mobile FAB ─────────────────────── */
+.install-banner {
+  position: fixed;
+  left: 16px; right: 16px;
+  bottom: calc(16px + var(--safe-b));
+  max-width: 440px;
+  margin: 0 auto;
+  background: var(--md-surface);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevation-3);
+  padding: 16px;
+  display: flex; gap: 12px; align-items: flex-start;
+  z-index: 400;
+  animation: bannerIn var(--trans-slow);
 }
-
-@media (max-width: 480px) {
-  .canvas-viewport { padding: 16px; }
-  .top-app-bar-inner { padding: 0 12px; }
-  .controls-scroll { padding: 12px; }
+.install-banner[hidden] { display: none; }
+@keyframes bannerIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
 }
+.install-banner-icon {
+  width: 44px; height: 44px; flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background: var(--brand-gradient);
+  color: #fff;
+  display: flex; align-items: center; justify-content: center;
+}
+.install-banner-text { flex: 1; min-width: 0; }
+.install-banner-title { font-size: 14px; font-weight: 700; color: var(--md-on-surface); margin-bottom: 2px; }
+.install-banner-desc { font-size: 12.5px; color: var(--md-on-surface-variant); line-height: 1.4; }
+.install-banner-actions { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+.install-banner-actions .md-btn { height: 32px; padding: 0 14px; font-size: 12.5px; }
 
-@media (min-width: 1400px) {
-  :root { --controls-width: 360px; }
+/* Mobile-only floating quick-export button */
+.mobile-fab {
+  display: none;
+  position: fixed;
+  right: 16px;
+  width: 56px; height: 56px;
+  border: none; border-radius: var(--radius-lg);
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  box-shadow: var(--elevation-3);
+  align-items: center; justify-content: center;
+  cursor: pointer;
+  z-index: 190;
+  transition: transform var(--trans-fast), opacity var(--trans-fast);
+}
+.mobile-fab .material-icons-round { font-size: 24px; }
+.mobile-fab:active { transform: scale(0.92); }
+
+/* Scrim behind the expanded mobile sheet */
+.sheet-backdrop {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(10,8,25,.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--trans-sheet);
+  z-index: 150;
 }
 
 /* ── Transition helpers ── */
 .controls-inner { transition: opacity var(--trans-slow); }
 .controls-inner.visible { opacity: 1 !important; }
 
-/* ── Canvas viewport mobile padding fix ── */
+/* ── 8. Responsive rules ─────────────────────────────────────
+   Below 768px the controls panel turns into a Material bottom
+   sheet: fixed to the viewport bottom, collapsed to a peek strip
+   by default, and expanded by tapping/clicking its handle.
+   ============================================================ */
 @media (max-width: 768px) {
+  .main-layout { flex-direction: column; }
+
+  .canvas-panel {
+    flex: 1;
+    height: auto;
+    padding-bottom: calc(var(--sheet-peek) + 16px + var(--safe-b));
+  }
+  .canvas-toolbar { gap: 4px; padding: 8px 12px; }
   .canvas-viewport { padding: 24px 20px 32px; }
+  .md-btn { padding: 0 16px; height: 36px; font-size: 13px; }
+  .app-title { font-size: 15px; }
+
+  /* The controls panel becomes a fixed bottom sheet */
+  .controls-panel {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    width: 100%;
+    max-height: var(--sheet-peek);
+    border-left: none;
+    border-top: 1px solid var(--md-outline-variant);
+    border-top-left-radius: var(--radius-xxl);
+    border-top-right-radius: var(--radius-xxl);
+    box-shadow: var(--elevation-3);
+    overflow: hidden;
+    z-index: 200;
+    transition: max-height var(--trans-sheet);
+    padding-bottom: var(--safe-b);
+  }
+  .controls-panel.expanded { max-height: 82vh; }
+
+  .sheet-handle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px 14px;
+    flex-shrink: 0;
+  }
+  .sheet-handle-grip {
+    width: 36px; height: 4px;
+    border-radius: var(--radius-full);
+    background: var(--md-outline-variant);
+  }
+  .sheet-handle-row {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 700;
+    color: var(--md-on-surface);
+  }
+  .sheet-handle-row .material-icons-round { font-size: 18px; color: var(--md-primary); }
+  .sheet-handle-chevron { transition: transform var(--trans-sheet); }
+  .controls-panel.expanded .sheet-handle-chevron { transform: rotate(180deg); }
+
+  .controls-scroll { padding: 0 16px 16px; }
+
+  /* Scrim + FAB only make sense once the sheet pattern is active */
+  .sheet-backdrop { display: block; }
+  body.sheet-open .sheet-backdrop { opacity: 1; pointer-events: auto; }
+
+  .mobile-fab {
+    display: flex;
+    bottom: calc(var(--sheet-peek) + 16px + var(--safe-b));
+  }
+  body.sheet-open .mobile-fab { opacity: 0; transform: scale(0.7); pointer-events: none; }
+
+  .install-banner { bottom: calc(var(--sheet-peek) + 12px + var(--safe-b)); }
 }
+
 @media (max-width: 480px) {
+  .top-app-bar-inner { padding: 0 12px; }
   .canvas-viewport { padding: 20px 16px 28px; }
+}
+
+@media (min-width: 1400px) {
+  :root { --controls-width: 372px; }
 }

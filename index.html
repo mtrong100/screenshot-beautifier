@@ -2,24 +2,37 @@
 <html lang="en" data-theme="system">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Screenshot Beautifier</title>
-  <meta name="description" content="Beautify your screenshots with beautiful backgrounds, shadows, borders, and browser frames. Free tool for creating stunning screenshot presentations." />
-  <meta name="theme-color" content="#6750A4" />
+  <meta name="description" content="Beautify your screenshots with beautiful backgrounds, shadows, borders, and browser frames. Free, offline-capable PWA — nothing ever leaves your browser." />
+
+  <!-- Theme color for the browser UI: matches light/dark surface automatically -->
+  <meta name="theme-color" content="#5457E5" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#131318" media="(prefers-color-scheme: dark)" />
+  <meta name="color-scheme" content="light dark" />
+
+  <!-- iOS "Add to Home Screen" support -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Screenshot Beautifier" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Beautifier" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+
+  <!-- PWA manifest + icons -->
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Splash / Loading Screen -->
+  <!-- ============================================================
+       Splash / Loading Screen — shown briefly on first paint
+       ============================================================ -->
   <div id="splash" class="splash">
     <div class="splash-inner">
       <div class="splash-icon">
@@ -32,7 +45,9 @@
     </div>
   </div>
 
-  <!-- Top App Bar -->
+  <!-- ============================================================
+       Top App Bar
+       ============================================================ -->
   <header class="top-app-bar" id="topBar">
     <div class="top-app-bar-inner">
       <div class="top-app-bar-left">
@@ -42,6 +57,10 @@
         <span class="app-title" id="appTitle">Screenshot Beautifier</span>
       </div>
       <div class="top-app-bar-right">
+        <!-- Install button: hidden until the browser reports the app is installable -->
+        <button class="icon-btn" id="installBtn" title="Install app" hidden>
+          <span class="material-icons-round">install_mobile</span>
+        </button>
         <button class="icon-btn" id="langToggle" title="Language">
           <span class="material-icons-round">translate</span>
         </button>
@@ -55,11 +74,14 @@
     </div>
   </header>
 
-  <!-- Main Layout -->
+  <!-- ============================================================
+       Main Layout — canvas preview (left) + controls (right)
+       On mobile, the controls panel becomes a draggable bottom sheet.
+       ============================================================ -->
   <main class="main-layout">
-    <!-- Left / Canvas Panel -->
+    <!-- Canvas / Preview Panel -->
     <section class="canvas-panel" id="canvasPanel">
-      <!-- Upload Zone (shown when no image) -->
+      <!-- Upload Zone (shown when no image is loaded) -->
       <div class="upload-zone" id="uploadZone">
         <div class="upload-content">
           <div class="upload-icon-wrap">
@@ -76,7 +98,7 @@
         <input type="file" id="fileInput" accept="image/*" hidden />
       </div>
 
-      <!-- Canvas Preview (shown after image) -->
+      <!-- Canvas Preview (shown after an image is loaded) -->
       <div class="canvas-wrap" id="canvasWrap" style="display:none">
         <div class="canvas-toolbar">
           <button class="chip-btn active" id="btnZoomFit" data-i18n="canvas.fit">Fit</button>
@@ -97,7 +119,7 @@
         </div>
         <div class="canvas-viewport" id="canvasViewport">
           <div class="canvas-stage" id="canvasStage">
-            <!-- Rendered output here -->
+            <!-- The live-rendered composition. Exactly this node is captured on export. -->
             <div class="output-wrapper" id="outputWrapper">
               <div class="output-bg" id="outputBg">
                 <div class="output-frame" id="outputFrame">
@@ -129,8 +151,20 @@
       </div>
     </section>
 
-    <!-- Right / Controls Panel -->
+    <!-- ============================================================
+         Controls Panel — a side panel on desktop, a bottom sheet on mobile
+         ============================================================ -->
     <aside class="controls-panel" id="controlsPanel">
+      <!-- Drag handle: mobile-only, toggles the sheet open/closed -->
+      <button class="sheet-handle" id="sheetHandle" type="button" aria-expanded="false">
+        <span class="sheet-handle-grip"></span>
+        <span class="sheet-handle-row">
+          <span class="material-icons-round">tune</span>
+          <span data-i18n="sheet.customize">Customize</span>
+          <span class="material-icons-round sheet-handle-chevron" id="sheetChevron">expand_less</span>
+        </span>
+      </button>
+
       <div class="controls-scroll">
         <!-- Skeleton Loading -->
         <div class="skeleton-group" id="skeletonGroup">
@@ -184,7 +218,7 @@
               <div class="swatch-grid" id="solidSwatches"></div>
               <div class="ctrl-row">
                 <span class="ctrl-label" data-i18n="ctrl.bg.custom">Custom color</span>
-                <input type="color" id="solidColorPicker" class="color-picker" value="#6750A4" />
+                <input type="color" id="solidColorPicker" class="color-picker" value="#5457E5" />
               </div>
             </div>
 
@@ -386,8 +420,29 @@
     </aside>
   </main>
 
+  <!-- Scrim behind the mobile bottom sheet when expanded -->
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+
+  <!-- Floating quick-export button — mobile only, always reachable -->
+  <button class="mobile-fab" id="mobileFab" title="Export">
+    <span class="material-icons-round">download</span>
+  </button>
+
   <!-- Toast -->
   <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Install banner: prompts installing the PWA (dismissible) -->
+  <div class="install-banner" id="installBanner" hidden>
+    <div class="install-banner-icon"><span class="material-icons-round">install_mobile</span></div>
+    <div class="install-banner-text">
+      <p class="install-banner-title" data-i18n="pwa.banner.title">Install Screenshot Beautifier</p>
+      <p class="install-banner-desc" data-i18n="pwa.banner.desc">Add it to your home screen for full-screen, offline-ready access.</p>
+    </div>
+    <div class="install-banner-actions">
+      <button class="md-btn md-btn-text" id="installBannerDismiss" data-i18n="pwa.banner.dismiss">Not now</button>
+      <button class="md-btn md-btn-filled" id="installBannerInstall" data-i18n="pwa.banner.install">Install</button>
+    </div>
+  </div>
 
   <!-- Help Dialog -->
   <div class="dialog-overlay" id="helpOverlay" style="display:none">
@@ -418,6 +473,42 @@
             <div>
               <p class="help-step-title" data-i18n="help.step3.title">Export</p>
               <p class="help-step-desc" data-i18n="help.step3.desc">Choose format, scale and click Export to download your beautiful image.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- iOS "Add to Home Screen" instructions (iOS Safari has no install prompt API) -->
+  <div class="dialog-overlay" id="iosInstallOverlay" style="display:none">
+    <div class="dialog">
+      <div class="dialog-header">
+        <span class="material-icons-round">install_mobile</span>
+        <span data-i18n="pwa.ios.title">Install on iOS</span>
+        <button class="icon-btn ml-auto" id="closeIosInstall"><span class="material-icons-round">close</span></button>
+      </div>
+      <div class="dialog-body">
+        <div class="help-steps">
+          <div class="help-step">
+            <div class="help-step-num"><span class="material-icons-round" style="font-size:18px">ios_share</span></div>
+            <div>
+              <p class="help-step-title" data-i18n="pwa.ios.step1.title">Tap the Share button</p>
+              <p class="help-step-desc" data-i18n="pwa.ios.step1.desc">Find it in Safari's toolbar.</p>
+            </div>
+          </div>
+          <div class="help-step">
+            <div class="help-step-num"><span class="material-icons-round" style="font-size:18px">add_box</span></div>
+            <div>
+              <p class="help-step-title" data-i18n="pwa.ios.step2.title">Choose "Add to Home Screen"</p>
+              <p class="help-step-desc" data-i18n="pwa.ios.step2.desc">Scroll the share sheet if you don't see it right away.</p>
+            </div>
+          </div>
+          <div class="help-step">
+            <div class="help-step-num"><span class="material-icons-round" style="font-size:18px">check</span></div>
+            <div>
+              <p class="help-step-title" data-i18n="pwa.ios.step3.title">Tap Add</p>
+              <p class="help-step-desc" data-i18n="pwa.ios.step3.desc">The app icon will appear on your home screen, ready to open full-screen.</p>
             </div>
           </div>
         </div>
